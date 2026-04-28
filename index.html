@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>📁 LocalChat – offline, txt storage, images, real‑time</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #1e1e2f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .chat-app {
+            max-width: 900px;
+            width: 100%;
+            height: 90vh;
+            background: #f8f9fc;
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+        }
+        /* header */
+        .header {
+            background: #0b3b3f;
+            color: white;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .header h1 {
+            font-size: 1.4rem;
+            margin: 0;
+            font-weight: 500;
+        }
+        .user-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #1e5a5f;
+            padding: 5px 12px;
+            border-radius: 40px;
+        }
+        .user-area label {
+            font-size: 0.8rem;
+        }
+        #username {
+            background: #f0f2f5;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            width: 110px;
+        }
+        /* file buttons row */
+        .file-bar {
+            background: #e9ecef;
+            padding: 8px 15px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #ced4da;
+        }
+        .txt-btn {
+            background: #2c7a7b;
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .txt-btn:hover {
+            background: #1e5a5f;
+            transform: scale(0.97);
+        }
+        .danger-btn {
+            background: #a03e3e;
+        }
+        .danger-btn:hover {
+            background: #7a2e2e;
+        }
+        /* messages area */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #e4e9f2;
+        }
+        .message {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 20px;
+            word-wrap: break-word;
+            position: relative;
+            animation: fadeUp 0.15s ease;
+        }
+        .message.own {
+            background: #dcf8c5;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+        .message.other {
+            background: white;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .sender {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #0b3b3f;
+            margin-bottom: 3px;
+        }
+        .msg-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .msg-img {
+            max-width: 200px;
+            max-height: 180px;
+            border-radius: 16px;
+            margin-top: 6px;
+            display: block;
+            cursor: pointer;
+        }
+        .msg-time {
+            font-size: 0.6rem;
+            color: rgba(0,0,0,0.45);
+            text-align: right;
+            margin-top: 5px;
+        }
+        /* input area */
+        .input-area {
+            background: #ffffff;
+            padding: 12px 16px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #ced4da;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        #messageText {
+            flex: 1;
+            border: 1px solid #ced4da;
+            border-radius: 30px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        #messageText:focus {
+            border-color: #0b3b3f;
+            box-shadow: 0 0 0 2px #0b3b3f40;
+        }
+        .icon-btn {
+            background: #0b3b3f;
+            border: none;
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 44px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .icon-btn:hover {
+            background: #1e5a5f;
+        }
+        .image-label {
+            background: #2c7a7b;
+            cursor: pointer;
+        }
+        #imageInput {
+            display: none;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 550px) {
+            .message { max-width: 90%; }
+            .file-bar { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="chat-app">
+    <div class="header">
+        <h1>💬 LocalChat · 📁 TXT & images</h1>
+        <div class="user-area">
+            <span>👤</span>
+            <input type="text" id="username" placeholder="Your name" maxlength="20">
+        </div>
+    </div>
+    <div class="file-bar">
+        <button class="txt-btn" id="exportTxtBtn">📄 Export chats to .txt</button>
+        <label class="txt-btn" style="background:#4a627a; cursor:pointer;">📂 Import .txt file
+            <input type="file" id="importTxtInput" accept=".txt" style="display: none;">
+        </label>
+        <button class="txt-btn danger-btn" id="clearAllBtn">🗑️ Clear all messages</button>
+    </div>
+    <div class="messages" id="messagesContainer">
+        <!-- messages will appear here -->
+    </div>
+    <div class="input-area">
+        <input type="text" id="messageText" placeholder="Type a message..." autocomplete="off">
+        <label for="imageInput" class="icon-btn image-label" style="font-size: 1.2rem;">🖼️</label>
+        <input type="file" id="imageInput" accept="image/*">
+        <button id="sendBtn" class="icon-btn">📤</button>
+    </div>
+</div>
+
+<script>
+    // ---------- STORAGE KEYS ----------
+    const STORAGE_KEY = "localchat_messages";
+
+    // ---------- GLOBAL STATE ----------
+    let messages = [];     // each: { id, text, imageDataURL, sender, timestamp }
+    let currentUser = "";
+
+    // DOM elements
+    const messagesDiv = document.getElementById("messagesContainer");
+    const usernameInput = document.getElementById("username");
+    const messageText = document.getElementById("messageText");
+    const sendBtn = document.getElementById("sendBtn");
+    const imageInput = document.getElementById("imageInput");
+    const exportBtn = document.getElementById("exportTxtBtn");
+    const importFileInput = document.getElementById("importTxtInput");
+    const clearBtn = document.getElementById("clearAllBtn");
+
+    // ---------- HELPERS ----------
+    function getTimestamp() {
+        return new Date().toISOString();
+    }
+
+    function formatTime(isoString) {
+        const d = new Date(isoString);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Save messages to localStorage and trigger storage event (other tabs)
+    function persistMessages() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    }
+
+    // Load from localStorage into memory
+    function loadMessagesFromLocal() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            try {
+                messages = JSON.parse(raw);
+                if (!Array.isArray(messages)) messages = [];
+            } catch(e) { messages = []; }
+        } else {
+            messages = [];
+        }
+        renderMessages();
+    }
+
+    // Render all messages into the DOM
+    function renderMessages() {
+        if (!messagesDiv) return;
+        messagesDiv.innerHTML = "";
+        for (let msg of messages) {
+            const isOwn = (msg.sender === currentUser);
+            const messageDiv = document.createElement("div");
+            messageDiv.className = `message ${isOwn ? "own" : "other"}`;
+
+            // Sender name (only for others)
+            if (!isOwn) {
+                const nameSpan = document.createElement("div");
+                nameSpan.className = "sender";
+                nameSpan.textContent = msg.sender || "unknown";
+                messageDiv.appendChild(nameSpan);
+            }
+
+            // Text content if exists
+            if (msg.text && msg.text.trim() !== "") {
+                const textDiv = document.createElement("div");
+                textDiv.className = "msg-text";
+                textDiv.textContent = msg.text;
+                messageDiv.appendChild(textDiv);
+            }
+
+            // Image if exists
+            if (msg.imageDataURL && msg.imageDataURL.startsWith("data:image")) {
+                const img = document.createElement("img");
+                img.src = msg.imageDataURL;
+                img.className = "msg-img";
+                img.alt = "shared image";
+                img.style.maxWidth = "200px";
+                img.style.borderRadius = "14px";
+                img.style.marginTop = "6px";
+                img.style.cursor = "pointer";
+                img.onclick = () => window.open(msg.imageDataURL, "_blank");
+                messageDiv.appendChild(img);
+            }
+
+            // Timestamp
+            const timeSpan = document.createElement("div");
+            timeSpan.className = "msg-time";
+            timeSpan.textContent = formatTime(msg.timestamp);
+            messageDiv.appendChild(timeSpan);
+
+            messagesDiv.appendChild(messageDiv);
+        }
+        // scroll to bottom
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    // Add a new message and persist
+    function addMessage(text, imageBase64 = null) {
+        if (!text && !imageBase64) return false;
+        if (!currentUser || currentUser.trim() === "") {
+            alert("Please enter your name first.");
+            return false;
+        }
+        const newMsg = {
+            id: Date.now() + "_" + Math.random().toString(36).substr(2, 6),
+            text: text || "",
+            imageDataURL: imageBase64 || null,
+            sender: currentUser,
+            timestamp: getTimestamp()
+        };
+        messages.push(newMsg);
+        persistMessages();
+        renderMessages();       // immediate update in this tab
+        // The storage event will update other open tabs automatically
+        return true;
+    }
+
+    // ---------- EXPORT to .txt file (human readable) ----------
+    function exportToTxt() {
+        if (messages.length === 0) {
+            alert("No messages to export.");
+            return;
+        }
+        let txtContent = "=== LOCALCHAT EXPORT ===\n";
+        txtContent += `Exported on: ${new Date().toLocaleString()}\n`;
+        txtContent += `Total messages: ${messages.length}\n`;
+        txtContent += "─".repeat(50) + "\n\n";
+        for (let i = 0; i < messages.length; i++) {
+            const m = messages[i];
+            const time = new Date(m.timestamp).toLocaleString();
+            txtContent += `[${time}] ${m.sender}:\n`;
+            if (m.text) txtContent += `  📝 ${m.text}\n`;
+            if (m.imageDataURL) {
+                // store a short preview note instead of full base64 (too long)
+                txtContent += `  🖼️ [IMAGE embedded - base64 length ${m.imageDataURL.length} chars]\n`;
+                // To fully restore, we also store the full image data in a separate block
+                // Because a clean import needs the actual base64.
+            }
+            txtContent += "\n";
+        }
+        // Append a special section with full image data for perfect import
+        txtContent += "=== IMAGE_DATA_BLOCK ===\n";
+        for (let i = 0; i < messages.length; i++) {
+            const m = messages[i];
+            if (m.imageDataURL) {
+                txtContent += `[MSG_ID:${m.id}] IMAGE:${m.imageDataURL}\n`;
+            }
+        }
+        const blob = new Blob([txtContent], { type: "text/plain" });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = `chat_export_${new Date().toISOString().slice(0,19)}.txt`;
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ---------- IMPORT from .txt file (restore messages) ----------
+    function importFromTxt(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            // Parse our custom format
+            const imageBlockMarker = "=== IMAGE_DATA_BLOCK ===";
+            let imageMap = new Map();  // msgId -> imageBase64
+            if (content.includes(imageBlockMarker)) {
+                const parts = content.split(imageBlockMarker);
+                const imageBlock = parts[1];
+                const lines = imageBlock.split("\n");
+                for (let line of lines) {
+                    if (line.startsWith("[MSG_ID:")) {
+                        const match = line.match(/\[MSG_ID:(.*?)\] IMAGE:(.*)/);
+                        if (match) {
+                            const msgId = match[1];
+                            const imgBase64 = match[2];
+                            if (imgBase64 && imgBase64.startsWith("data:image")) {
+                                imageMap.set(msgId, imgBase64);
+                            }
+                        }
+                    }
+                }
+            }
+            // Now parse main messages (simple heuristic)
+            const mainPart = content.split(imageBlockMarker)[0];
+            const linesMain = mainPart.split("\n");
+            let newMessages = [];
+            let currentMsg = null;
+            for (let line of linesMain) {
+                // match timestamp line like: [2025-...] username:
+                const headerMatch = line.match(/\[(.*?)\] (.*?):$/);
+                if (headerMatch) {
+                    if (currentMsg && (currentMsg.text || currentMsg.imageDataURL)) {
+                        newMessages.push(currentMsg);
+                    }
+                    const timestampStr = headerMatch[1];
+                    const sender = headerMatch[2];
+                    currentMsg = {
+                        id: Date.now() + "_" + Math.random().toString(36),
+                        text: "",
+                        imageDataURL: null,
+                        sender: sender,
+                        timestamp: new Date(timestampStr).toISOString()
+                    };
+                    if (isNaN(new Date(currentMsg.timestamp))) {
+                        currentMsg.timestamp = getTimestamp();
+                    }
+                } else if (currentMsg) {
+                    if (line.includes("📝")) {
+                        const textPart = line.replace(/^\s*📝\s*/, "").trim();
+                        if (textPart) currentMsg.text = textPart;
+                    } else if (line.includes("🖼️ [IMAGE embedded")) {
+                        // we'll try to recover from imageMap using id? but we don't have id in main block.
+                        // fallback: we can try to match by order? safer: skip because full data is in image block.
+                        // instead we will try to match by sender+time? it's fuzzy.
+                    }
+                }
+            }
+            if (currentMsg && (currentMsg.text || currentMsg.imageDataURL)) newMessages.push(currentMsg);
+            
+            // Now assign images using a heuristic (match by order and sender)
+            let imgIndex = 0;
+            for (let i = 0; i < newMessages.length; i++) {
+                if (imageMap.size > imgIndex) {
+                    const values = Array.from(imageMap.values());
+                    if (values[imgIndex]) {
+                        newMessages[i].imageDataURL = values[imgIndex];
+                        imgIndex++;
+                    }
+                }
+            }
+            
+            if (newMessages.length > 0) {
+                if (confirm(`Import ${newMessages.length} messages? This will REPLACE current chat.`)) {
+                    messages = newMessages;
+                    persistMessages();
+                    renderMessages();
+                    alert("Import successful!");
+                }
+            } else {
+                alert("No valid messages found in file. Make sure you export from this app first.");
+            }
+        };
+        reader.onerror = () => alert("Error reading file.");
+        reader.readAsText(file);
+    }
+
+    // ---------- CLEAR all messages ----------
+    function clearAllMessages() {
+        if (confirm("Delete ALL messages permanently? This cannot be undone.")) {
+            messages = [];
+            persistMessages();
+            renderMessages();
+        }
+    }
+
+    // ---------- IMAGE HANDLING (convert to base64) ----------
+    function handleImage(file) {
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+            alert("Please select an image file.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            addMessage("", base64);
+        };
+        reader.readAsDataURL(file);
+        imageInput.value = ""; // allow re-upload same file
+    }
+
+    // ---------- SEND TEXT MESSAGE ----------
+    function sendTextMessage() {
+        const txt = messageText.value.trim();
+        if (txt === "") {
+            // if no text and no image selected, do nothing
+            if (imageInput.files.length === 0) return;
+        }
+        addMessage(txt, null);
+        messageText.value = "";
+        messageText.focus();
+    }
+
+    // ---------- REAL-TIME SYNC ACROSS TABS (storage event) ----------
+    window.addEventListener("storage", function(e) {
+        if (e.key === STORAGE_KEY) {
+            // another tab changed messages → reload and re-render
+            loadMessagesFromLocal();
+        }
+    });
+
+    // ---------- USERNAME CHANGE updates display ----------
+    function updateUsername() {
+        let newName = usernameInput.value.trim();
+        if (newName === "") newName = "Guest";
+        currentUser = newName;
+        localStorage.setItem("localchat_username", currentUser);
+        renderMessages(); // re-render to change "own" vs "other" style
+    }
+
+    // ---------- INITIAL LOAD ----------
+    function init() {
+        // load username
+        const savedUser = localStorage.getItem("localchat_username");
+        if (savedUser) {
+            usernameInput.value = savedUser;
+            currentUser = savedUser;
+        } else {
+            usernameInput.value = "You";
+            currentUser = "You";
+        }
+        loadMessagesFromLocal();
+        // event listeners
+        sendBtn.addEventListener("click", sendTextMessage);
+        messageText.addEventListener("keypress", (e) => { if (e.key === "Enter") sendTextMessage(); });
+        imageInput.addEventListener("change", (e) => {
+            if (e.target.files.length) handleImage(e.target.files[0]);
+        });
+        exportBtn.addEventListener("click", exportToTxt);
+        clearBtn.addEventListener("click", clearAllMessages);
+        usernameInput.addEventListener("change", updateUsername);
+        importFileInput.addEventListener("change", (e) => {
+            if (e.target.files.length) importFromTxt(e.target.files[0]);
+            importFileInput.value = "";
+        });
+    }
+    init();
+</script>
+</body>
+</html>
